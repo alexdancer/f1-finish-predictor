@@ -5,6 +5,8 @@ driver finishing in each place, using only what is known once qualifying ends.
 
 GRAD 50400 (Purdue), Team 14, final project (Step 5). This repository holds the two models
 we implemented and compared, the evaluation code, and the results.
+[`docs/step5-implementation-evaluation.md`](docs/step5-implementation-evaluation.md) is the
+Step 5 write-up draft that explains them.
 
 - **Model C** (main model): an equal-weight blend of XGBoost pairwise ranking trees and a
   linear reverse Plackett-Luce model, both using driver and team ratings from a Kalman
@@ -120,6 +122,7 @@ an earlier version of `step5.py` and is kept as a record, not regenerated.
 | `scripts/diagnostics/` | Why Model A changed between Checkpoint 2 and Step 5 |
 | `results/` | Step 5 tables (CSV and Markdown); `first_run/`: the report before the plan's amendment |
 | `figures/` | Step 5 figures (PNG) |
+| `docs/` | The Step 5 write-up draft (implementation and evaluation) |
 | `tests/` | The checks above |
 | `requirements.txt` | Exact package versions |
 
