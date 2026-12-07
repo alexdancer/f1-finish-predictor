@@ -1,0 +1,5 @@
+variant,A_logloss_2020_2025,A_MAE_2020_2025
+all point-in-time (pre-registered),2.5196,3.2311
+team_dnf10 fill from all seasons,2.5132,3.2349
+circ_rho fill and centre from all seasons,2.5114,3.2295
+point-in-time fills; centre fixed (all-season value),2.508,3.2288

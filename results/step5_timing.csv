@@ -1,0 +1,6 @@
+model,seconds_one_season_from_scratch,seconds_per_race_from_scratch
+Model A,0.74,0.03
+Model B,3.12,0.14
+Model C,14.97,0.68
+Model C tree half,8.05,0.37
+"Model A, tuned",15.37,0.7

@@ -1,0 +1,7 @@
+,Model A,Model B,Model C
+"(1) beats grid order on MAE, log loss and RPS, 2020-2026",yes: -0.265 (-0.374 to -0.157); -0.187 (-0.220 to -0.151); -0.012 (-0.015 to -0.009),yes: -0.249 (-0.356 to -0.143); -0.167 (-0.200 to -0.132); -0.011 (-0.014 to -0.009),yes: -0.301 (-0.418 to -0.187); -0.209 (-0.242 to -0.174); -0.013 (-0.016 to -0.010)
+"(2) beats qualifying order on MAE, 2020-2026",yes: -0.141 (-0.225 to -0.057),yes: -0.125 (-0.205 to -0.046),yes: -0.177 (-0.268 to -0.088)
+(3) 2025 below Checkpoint 1's 3.36 / 2.59 / 0.120? (gain over grid clear on),"yes: 3.181 / 2.501 / 0.112 (clear on: logloss, RPS)",yes: 3.340 / 2.539 / 0.116 (clear on: none),yes: 3.231 / 2.497 / 0.113 (clear on: logloss)
+"(4) 2026: vs grid (MAE; log loss), vs qualifying order (MAE)",-0.400 (-0.727 to -0.135); -0.221 (-0.306 to -0.134); -0.109 (-0.323 to +0.069),-0.375 (-0.670 to -0.132); -0.175 (-0.245 to -0.108); -0.084 (-0.257 to +0.060),-0.408 (-0.753 to -0.124); -0.225 (-0.304 to -0.144); -0.118 (-0.347 to +0.079)
+(5) seasons with lower MAE than grid order (need 6 of 7),6 of 7,7 of 7,7 of 7
+(6) (1) on finishers only; without the two barely-run races,yes (-0.321 (-0.435 to -0.213) MAE); yes (-0.284 (-0.393 to -0.178) MAE),yes (-0.305 (-0.415 to -0.200) MAE); yes (-0.269 (-0.377 to -0.168) MAE),yes (-0.354 (-0.473 to -0.239) MAE); yes (-0.320 (-0.434 to -0.211) MAE)

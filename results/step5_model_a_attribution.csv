@@ -1,0 +1,9 @@
+f1db,constants,shuffled,A_logloss_2020_2025,A_MAE
+v2026.19.0,global,False,2.509,3.2334
+v2026.19.0,global,True,2.5092,3.2411
+v2026.19.0,point_in_time,False,2.5196,3.2311
+v2026.19.0,point_in_time,True,2.518,3.2295
+v2026.22.0,global,False,2.5084,3.2311
+v2026.22.0,global,True,2.5115,3.2265
+v2026.22.0,point_in_time,False,2.5196,3.2311
+v2026.22.0,point_in_time,True,2.518,3.2295

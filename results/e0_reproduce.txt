@@ -1,0 +1,5 @@
+Model A: CP2 MAE 3.2185 logloss 2.5057 | package MAE 3.2185 logloss 2.5057 | max per-row logloss diff 8.88e-16 | same predicted place 100.0%
+Model C: CP2 MAE 3.1726 logloss 2.4793 | package MAE 3.1726 logloss 2.4793 | max per-row logloss diff 8.88e-16 | same predicted place 100.0%
+Model A, other seeds: CP2 MAE 3.2151 logloss 2.5066 | package MAE 3.2151 logloss 2.5066 | max per-row logloss diff 8.88e-16 | same predicted place 100.0%
+Model A, 2006-2011 constants: CP2 MAE 3.2198 logloss 2.5021 | package MAE 3.2198 logloss 2.5021 | max per-row logloss diff 8.88e-16 | same predicted place 100.0%
+Model C, 2006-2011 constants: CP2 MAE 3.1766 logloss 2.4811 | package MAE 3.1766 logloss 2.4811 | max per-row logloss diff 8.88e-16 | same predicted place 100.0%
