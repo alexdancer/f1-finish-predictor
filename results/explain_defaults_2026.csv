@@ -1,0 +1,17 @@
+rows,model,driver_rows,races,MAE,logloss,real_place,predicted_place
+"new teams' cars, all of 2026",Grid order (baseline),85,22,3.0471,2.7,15.2235,16.0118
+"other cars, all of 2026",Grid order (baseline),390,22,3.5718,2.7058,10.4641,10.5744
+races at a circuit's first visit,Grid order (baseline),22,1,2.1818,2.4675,,
+other 2026 races,Grid order (baseline),453,21,3.5408,2.7163,,
+"new teams' cars, all of 2026",Qualifying order,85,22,2.9529,2.6257,15.2235,16.2471
+"other cars, all of 2026",Qualifying order,390,22,3.2385,2.6947,10.4641,10.241
+races at a circuit's first visit,Qualifying order,22,1,2.2727,2.4667,,
+other 2026 races,Qualifying order,453,21,3.2318,2.6928,,
+"new teams' cars, all of 2026",Model A,85,22,2.9176,2.4174,15.2235,16.4706
+"other cars, all of 2026",Model A,390,22,3.1128,2.4983,10.4641,10.1923
+races at a circuit's first visit,Model A,22,1,2.3636,2.2098,,
+other 2026 races,Model A,453,21,3.1126,2.4971,,
+"new teams' cars, all of 2026",Model C,85,22,2.9529,2.3577,15.2235,16.6941
+"other cars, all of 2026",Model C,390,22,3.0949,2.5069,10.4641,10.1436
+races at a circuit's first visit,Model C,22,1,2.0909,2.2667,,
+other 2026 races,Model C,453,21,3.117,2.4906,,

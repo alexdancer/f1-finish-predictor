@@ -1,0 +1,6 @@
+model,RPS,RPS_places,MAE
+Grid order (baseline),0.1239,2.3707,3.4711
+Qualifying order,0.1214,2.3216,3.3472
+Model B,0.1126,2.1503,3.2217
+Model A,0.1117,2.1332,3.2061
+Model C,0.1109,2.1181,3.1704

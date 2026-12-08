@@ -1,0 +1,6 @@
+model,same_rows,max_abs_difference
+Grid order (baseline),True,0.0
+Qualifying order,True,0.0
+Model A,True,0.0
+Model C,True,0.0
+Model C tree half,True,0.0

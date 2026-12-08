@@ -1,0 +1,17 @@
+input,label,mean_abs_shap,share
+grid,Grid slot,0.4177,0.2115
+quali_pos,Qualifying position,0.3409,0.1726
+team_standing,Team's championship position,0.2659,0.1346
+bestfp_log,Best practice gap to fastest,0.2623,0.1328
+quali_gap_log,Qualifying gap to pole,0.2261,0.1145
+pts_prev3_log,"Points, last 3 races",0.1705,0.0863
+fp1_gap_log,Practice 1 gap to fastest,0.097,0.0491
+driver_form5,"Driver's average place, last 5",0.0959,0.0486
+team_form3,"Team's average place, last 3",0.0443,0.0224
+team_dnf10,"Team's retirement share, last 10",0.0242,0.0123
+grid_x_rho,Grid slot x overtaking difficulty,0.0173,0.0087
+grid_penalty,Grid penalty (grid minus qualifying),0.0064,0.0032
+circ_rho,How hard overtaking is at the circuit,0.0047,0.0024
+fp1_missing,No practice 1 time,0.0018,0.0009
+team_standing_missing,Team has no standing yet,0.0,0.0
+quali_missing,No qualifying time,0.0,0.0

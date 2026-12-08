@@ -1,7 +1,9 @@
 # Step 5: Implementation and evaluation (draft)
 
 GRAD 50400, Group 14. Draft for team review, 6 December 2026; corrected on 7 December 2026
-after an independent review of the code and results (see Section 2).
+after an independent review of the code and results (see Section 2); extended on 8 December
+2026 with answers to the instructor's comments on Checkpoint 2 (Sections 10 and 12), the
+deployment section (Section 11) and a fourth fresh race (Section 6 of this draft).
 
 This draft covers the Step 5 sub-task "Confirm Model C's tree pipeline; fix the three
 default values flagged by the audit; deployment sketch" (Checkpoint 2 Table 15; lead:
@@ -35,11 +37,19 @@ Data: F1DB v2026.22.0, 153 test races from 2020 to 2026.
 - **The value of the weekend now has its interval (B5).** Run as in Checkpoint 2, practice
   and qualifying remove 0.51 places of error per driver on 2020-2025 (0.38 to 0.63), which
   matches Checkpoint 2's 0.51, and 0.48 (0.38 to 0.59) on 2020-2026.
-- **On 3 races no model had seen** (2026 rounds 20-22), Model C had a lower error and log
-  loss than grid order in each race. Three races are too few for intervals, or to compare
-  Model C with Model A.
+- **On 4 races no model had seen** (2026 rounds 20-23, the last one predicted as a live
+  system would), Model C had a lower error and log loss than grid order in each race. Four
+  races are too few for intervals, or to compare Model C with Model A.
 - **The three audit constants are fixed** at the source, as Section 6 promised, and every
   number above uses the fixed values.
+- **Gradient boosting earns its place on the probabilities.** Model A (boosted trees) beats
+  Model B (a linear model with the same inputs) on log loss by 0.020 (0.010 to 0.031),
+  mostly at the front of the grid, because the value of a grid slot is a curve that a
+  linear model cannot follow. On the order alone the two tie (Section 10).
+- **The model can be used before a race.** `f1pred predict --weekend` predicts a race from
+  F1DB plus the weekend's grid, qualifying and practice times, in 16 seconds. Abu Dhabi
+  2026 was predicted this way. It is a probability tool, not a winner picker or a betting
+  tool (Section 11).
 
 ## 1. What we built
 
@@ -57,7 +67,8 @@ plus the rows of the races to predict with their results removed.
 | `models.py` | Models A, B, C, Model C's tree half, tuned Model A, and the frequency-table baselines |
 | `metrics.py` | MAE, Spearman, log loss, RPS, calibration error, Brier score, race-level bootstrap intervals |
 | `evaluate.py` | The season-by-season test (Section 3.2), and a race-by-race ("live") test |
-| `cli.py` | The deployment sketch: `f1pred predict --year 2026 --round 22` |
+| `live.py` | Adds a race weekend to F1DB from a weekend file (starters, grid, qualifying and practice times), so a race can be predicted before F1DB has it |
+| `cli.py` | The deployment command: `f1pred predict --year 2026 --round 23 --weekend abu-dhabi.csv` before a race, or without `--weekend` to replay a past one |
 
 **The models are those of Section 4, with no change in method.** The package reproduces
 Checkpoint 2's test predictions to within 1e-15 per driver, with the same predicted place
@@ -68,7 +79,7 @@ baselines and the before-the-weekend runs were not checked against Checkpoint 2 
 This check needs Checkpoint 2's saved predictions, which are not in the public repository,
 so only the team can rerun it.
 
-**Tests** (`tests/`, 13 tests, all passing):
+**Tests** (`tests/`, 18 tests, all passing):
 
 - **Probability tables:** every row and column sums to 1; the exact table matches 200,000
   simulated races; the numerical order likelihood matches the reverse Plackett-Luce
@@ -84,23 +95,27 @@ so only the team can rerun it.
 - **Row order:** Model C's tree half gives the same table whatever the order of a race's
   rows. Models A and C simulate races, so the row order changes which random draw each car
   gets; their tables agree up to simulation noise (at most 0.02 in probability).
+- **Predicting before the race:** for 2024 round 10 (a pit-lane start and a reserve driver in
+  practice) and 2026 round 1 (two cars that qualified but did not start, and two new
+  teams), F1DB cut off before the race plus the race's weekend file gives exactly the
+  inputs the replay gives (to 1e-9). A misspelt driver or team is flagged.
+- **The explanations:** Model A's SHAP values add up to its score for every car, and the
+  RPS worked example of Section 3.3 holds for every place.
 
-**Deployment sketch (Section 6, item 4), partly delivered.** Checkpoint 2 promised one
-command after the official grid is published. `f1pred predict` trains on every race before
-the chosen one and prints, for each driver:
+**Deployment command (Section 6, item 4), delivered.** Checkpoint 2 promised one command
+after the official grid is published. `f1pred predict --weekend` is that command
+(Section 11). It trains on every race before the chosen one and prints, for each driver:
 
 - the predicted place and expected place;
 - the chances of a win, a podium, points and retirement;
-- the actual result, next to the prediction.
+- in a replay of a past race (the same command without `--weekend`), the actual result
+  next to the prediction.
 
-`--csv` saves the full driver x place table. It is a replay of past races, not yet a live
-tool: the input table takes each race's entrants and grid from F1DB's race results, which
-F1DB publishes after the weekend, so a race must already be in the release (asking for
-2026 round 23 fails). The race's result is never used. A live version needs the grid
-and qualifying from a same-day source (Section 9). One race from scratch, including reading
-F1DB and building every input and rating, takes 17 s and 360 MB for Model C, and 3 s and
-300 MB for Model A. Example, 2026 Qatar (round 22): Model C put Russell first (win chance
-43%) and Antonelli second (35%). Antonelli won, with Russell second.
+`--csv` saves the full driver x place table. The race's result is never used. One race
+from scratch, including starting Python, reading F1DB and building every input and rating,
+takes 16 s and 340 MB for Model C, and 2 s and 300 MB for Model A. Example, 2026 Qatar (round 22): Model C
+put Russell first (win chance 43%) and Antonelli second (35%). Antonelli won, with Russell
+second.
 
 ## 2. What changed since Checkpoint 2
 
@@ -345,26 +360,35 @@ unchanged by the fixed constants. The largest, per standard deviation:
 The overtaking inputs add nothing in the linear model (overtaking x grid: -0.02,
 z = -0.8).
 
-## 6. Fresh races (2026 rounds 20-22)
+## 6. Fresh races (2026 rounds 20-23)
 
-Predicted by the same season-level models (trained on 2006-2025). Three races are too few
-for a confidence interval (a resample of 3 races has only 10 distinct outcomes), so we give
-each race:
+Predicted by the same season-level models (trained on 2006-2025). Round 23, Abu Dhabi on
+6 December, reached F1DB (v2026.23.0) after the main runs. We predicted it the way a live
+system would (Section 11): F1DB v2026.22.0, which ends before that race, plus the race's
+weekend file. Its result, used only for scoring, comes from v2026.23.0. Rerunning 2026 this
+way reproduces every prediction for rounds 1-22 exactly. (v2026.23.0 also corrected 12
+pit-lane starts in 2006-2007 and some older retirements. Using it for the history would
+move the 2006-2011 constants slightly, and every earlier number with them, so we did not.)
 
-| Model | MAE, Sao Paulo / Las Vegas / Qatar | Mean MAE | Mean log loss | Picked the winner |
+Four races are too few for a confidence interval (a resample of 4 races has only 35
+distinct outcomes), so we give each race (`results/explain_fresh_races_20_23.csv`):
+
+| Model | MAE, Sao Paulo / Las Vegas / Qatar / Abu Dhabi | Mean MAE | Mean log loss | Picked the winner |
 |---|---|---|---|---|
-| Grid order | 5.48 / 4.86 / 2.18 | 4.14 | 2.805 | 2 of 3 |
-| Qualifying order | 4.19 / 4.19 / 2.27 | 3.53 | 2.839 | 1 of 3 |
-| Model A | 2.29 / 4.00 / 1.82 | 2.69 | 2.488 | 2 of 3 |
-| Model C | 2.19 / 3.90 / 2.09 | 2.72 | 2.463 | 1 of 3 |
-| Model C's tree half | 1.90 / 3.81 / 2.00 | 2.56 | 2.470 | 2 of 3 |
+| Grid order | 5.48 / 4.86 / 2.18 / 2.64 | 3.76 | 2.760 | 2 of 4 |
+| Qualifying order | 4.19 / 4.19 / 2.27 / 2.64 | 3.30 | 2.768 | 1 of 4 |
+| Model A | 2.29 / 4.00 / 1.82 / 2.64 | 2.67 | 2.461 | 2 of 4 |
+| Model C | 2.19 / 3.90 / 2.09 / 2.55 | 2.67 | 2.415 | 2 of 4 |
+| Model C's tree half | 1.90 / 3.81 / 2.00 / 2.64 | 2.58 | 2.431 | 2 of 4 |
 
-- **Against grid order,** Model C had a lower MAE and log loss in all three races: on
-  average 1.42 places and 0.34 in log loss. Model A had a lower MAE in all three and a
-  lower log loss in two (not Las Vegas).
-- **Model C against Model A:** log loss -0.024, MAE +0.03. Three races cannot separate
+- **Against grid order,** Model C had a lower MAE and log loss in all four races: on
+  average 1.08 places and 0.35 in log loss. Model A had a lower MAE in three (a tie in Abu
+  Dhabi) and a lower log loss in three (not Las Vegas).
+- **Abu Dhabi:** Model C made Verstappen, fourth on the grid, the favourite (34%), and he
+  won. Its log loss was 2.28, against 2.63 for grid order and 2.56 for qualifying order.
+- **Model C against Model A:** log loss -0.046, MAE +0.00. Four races cannot separate
   them, as planned.
-- **Retirements:** the models expected about 4.2 per race and only 2.0 happened, so they
+- **Retirements:** the models expected about 3.9 per race and 2.25 happened, so they
   spread too much probability toward the back.
 
 ## 7. Questions Checkpoint 2 left open
@@ -373,14 +397,20 @@ each race:
 C:
 - log loss +0.003 (-0.003 to +0.009);
 - MAE -0.008 (-0.032 to +0.014);
-- on the fresh races, log loss +0.007 (no interval on 3 races).
+- on the four fresh races, log loss +0.015 and MAE -0.09 (no interval on 4 races); its log
+  loss was higher than Model C's in three of the four.
 
 It is cheaper but not by much: one season from scratch takes 8 s against 15 s for Model C.
 (Our first draft said 11 times faster; that came from the tree half reusing Model C's
 fitted trees.) Its podium probabilities are less well calibrated (ECE 0.014 against
-0.008). Three fresh races cannot show a tie or a
-difference, so as planned the switch waits for a full season of new races (2027). Model C
-stays the main model.
+0.008).
+
+Checkpoint 2 (Section 4.4) said the tree half "can be confirmed on the remaining 2026
+races", and the instructor suggested presenting it as the final model if it holds up on
+unseen races. It did not clearly hold up: on the four unseen races its log loss was higher
+than Model C's in three. Four races cannot show a tie or a difference either way, so as
+planned the switch waits for a full season of new races (2027). **Model C stays the final
+model;** the tree half is the simpler version we would switch to if it still ties then.
 
 **Does tuning Model A help?** For each test season, we chose LightGBM's settings together
 with the noise size on the season before, from 25 candidates. Tuning did not help: log
@@ -406,12 +436,13 @@ Even under new rules, 20 new races are a small share of the training rows. A ref
 
 | Aspect | Requirement | Step 5 measurement |
 |---|---|---|
-| Speed | One season well under a minute | One season (2026) from scratch: Model A 0.7 s, B 3.1 s, C 15 s, tree half 8 s, tuned A 15 s. One race from scratch, including reading F1DB and building every input: C 17 s, A 3 s |
+| Speed | One season well under a minute | One season (2026) from scratch: Model A 0.7 s, B 3.1 s, C 15 s, tree half 8 s, tuned A 15 s. One race from scratch, including reading F1DB and building every input: C 16 s, A 2 s |
 | Any field size | Tables for 20- and 22-car fields, rows and columns sum to 1 | Tested; all 2026 races scored. The frequency baselines have no history for slots 21 and 22 (fields since 2018 had 20 cars), so those slots share slot 20's row |
 | Reproducibility | One command rebuilds every number | `step5.py run all` then `report`: 11 minutes, 730 MB peak, on a laptop CPU (Apple M5 Pro); exact package versions pinned in `requirements.txt`; reruns give identical predictions |
 | Stability across seeds | Gains larger than seed-to-seed variation | Floor 0.004 log loss; C's gain 0.022 |
 | Rule change | Still beats the baselines in 2026 | Yes for log loss and grid MAE; ties qualifying order on MAE |
 | Data access | No login-protected data | F1DB only (CC BY 4.0); no FastF1 lap file |
+| Use before the race | One command once the grid is published (Section 6, item 4) | `f1pred predict --weekend`: Abu Dhabi 2026 from F1DB v2026.22.0 plus its weekend file, 16 s for Model C and 2 s for Model A, from scratch |
 
 ## 9. What worked, what did not (inputs for the results analysis)
 
@@ -435,7 +466,7 @@ Even under new rules, 20 new races are a small share of the training rows. A ref
   ties Model A.
 - **No model picks the winner better than qualifying order.**
 - **The retirement model over-predicts:** 3.1 retirements per race expected against 2.5
-  real in 2020-2026, and 4.2 against 2.0 on the fresh races. Retirements are 12.5% of rows
+  real in 2020-2026, and 3.9 against 2.25 on the four fresh races. Retirements are 12.5% of rows
   but about a quarter of the baseline's error (Section 5 of Checkpoint 2).
 - **No gain from tuning Model A,** from the overtaking inputs, or from refitting before
   each race.
@@ -458,21 +489,160 @@ Even under new rules, 20 new races are a small share of the training rows. A ref
 - **Parallel jobs downloading the same data** into one folder crashed a run on a
   half-written file. We discarded those results, made the download atomic, and reran
   everything.
+- **A data release can rewrite the past.** F1DB v2026.23.0 corrected 12 pit-lane starts
+  from 2006-2007, which would have moved every prediction slightly. Pinning the release
+  (checked against its published checksum) kept every number reproducible; new races are
+  added on top of it.
+- **An example is not evidence for a mechanism.** Checkpoint 2 cited a top team starting
+  at the back as something trees learn and a linear model cannot. The linear model
+  predicts it just as well (Section 10).
 
-**For the deployment discussion**
-- **The command is a replay.** `f1pred predict` needs the race to be in F1DB already. A
-  live version must build the race's rows from the published grid and entry list.
-- **Data arrives too late.** F1DB publishes a race weekend after it ends, but the model
-  needs the grid on Saturday evening. A deployed version needs a same-day source (such as
-  the official timing feed), checked against F1DB afterwards.
-- **Grid penalties can change until shortly before the start.** A rerun takes 3 to 17
-  seconds, so the table can follow the final grid.
-- **Rule changes** (2026, and the next one) are where the models are weakest; widen the
-  uncertainty in the first races of a new era.
-- **Monitoring:** track log loss against qualifying order race by race, and predicted
-  against real retirements.
-- **Running cost is negligible.** Maintenance is the real cost: two pipelines plus the
-  ratings. If the tree half still ties Model C after 2027, it should replace it.
+## 10. What gradient boosting adds (instructor's comment)
+
+The instructor asked us to show what gradient boosting does and why we need it. The
+plain-language explanation goes in Section 4.2 (text in
+`docs/instructor-feedback-additions.md`); this section gives the evidence. All of it is
+exploratory: none of it was in the preregistration, and it changes no model
+(`scripts/explain.py`, `results/explain_results.md`).
+
+**The test: Model A against Model B.** The two share the 16 inputs, the retirement model
+and the race simulator. Only the strength model differs: boosted trees (LightGBM) in
+Model A, a weighted sum of the inputs (ordered logit) in Model B. So Model A minus Model B
+is what boosting adds. Over 2020-2026:
+
+- log loss -0.020 (-0.031 to -0.010): clear, and five times the noise floor of 0.004;
+- MAE -0.016 (-0.052 to +0.021): no clear difference;
+- RPS -0.001 (-0.002 to -0.000).
+
+Boosting improves the probabilities. On the order alone, the two tie.
+
+**Where the gain comes from: the front of the grid.**
+
+| Grid slot | Cars | A minus B, log loss | A minus B, MAE |
+|---|---|---|---|
+| 1-3 | 457 | **-0.056 (-0.093 to -0.017)** | -0.046 (-0.127 to +0.035) |
+| 4-10 | 1,060 | **-0.022 (-0.040 to -0.004)** | +0.023 (-0.041 to +0.082) |
+| 11-15 | 753 | -0.006 (-0.022 to +0.010) | +0.044 (-0.040 to +0.125) |
+| 16-22 | 806 | -0.011 (-0.029 to +0.008) | **-0.104 (-0.183 to -0.026)** |
+
+**Why: the value of a grid slot is a curve** (`figures/model_a_grid_effect.png`). SHAP
+values split each car's score into one part per input, and the parts add up to the score
+(a test checks this). Model A's part for the grid slot is +1.11 on pole, +0.78 in second,
++0.60 in third, about 0 in tenth, and about -0.5 for every slot from 14th to 22nd. A
+linear model must give every slot the same step, so it undervalues the front rows and
+overvalues the gap between 15th and 22nd. The trees learn the curve from the data.
+
+**What Model A relies on** (mean absolute SHAP value, `figures/model_a_shap_importance.png`):
+the grid slot 21% of the total, qualifying position 17%, the team's championship position
+13%, the best practice gap 13%, the qualifying gap 11% and points in the last three races
+9%. The other 10 inputs share the remaining 15%. Checkpoint 2 listed as a risk that Model A
+"explains itself only through permutation importance"; SHAP values also give the direction
+and size of each input's effect, car by car.
+
+**The top-team example does not need boosting.** Checkpoint 2 (Section 4.2) cited a top
+team starting at the back as an interaction that trees learn. In 2020-2026, 48 cars of a
+top-3 team (by the constructors' standing before the race) started 16th or lower, in 41
+races. They finished 9.8th on average, 8.9 places up (`figures/back_of_grid.png`):
+
+| | Grid order | Qualifying order | Model B | Model A | Model C |
+|---|---|---|---|---|---|
+| Average predicted place | 18.7 | 14.1 | 10.2 | 8.7 | 9.1 |
+| MAE on these cars | 9.17 | 6.27 | 4.02 | 3.94 | 3.85 |
+
+Models A and B both predict the recovery: A minus B on these cars is MAE -0.08 (-0.63 to
++0.53) and log loss -0.017 (-0.136 to +0.114). The linear model gets there by adding up
+qualifying position, team standing and practice pace: the car is fast, whatever slot it
+starts from. The trees did not learn a strong grid x team interaction either: at the same
+slot, Model A's grid part differs by at most 0.10 between top-3 teams and the rest. We
+correct Checkpoint 2's claim accordingly. Boosting helps with the shape of each input's
+effect, not with this example.
+
+**So, do we need it?** For the probabilities, yes: 0.020 in log loss is five times the
+noise floor, and it is why Model C keeps a tree pipeline. For the finishing order alone, a
+linear model does as well.
+
+## 11. Deployment: could you actually use this?
+
+**Yes, as a pre-race probability tool; no, as a way to pick the winner.**
+
+- **What it does well.** Once qualifying is over, it gives every driver's chance of every
+  place, and those chances can be trusted: calibration passes (B2), and Model C's log loss
+  is 0.21 lower than grid order's and 0.20 lower than qualifying order's. That suits anyone
+  who needs chances rather than one guess: fantasy-league players choosing drivers,
+  broadcasters showing win and points chances, and team strategists weighing a car's
+  chance of points or of retiring.
+- **What it does not do.** It does not pick the winner better than the grid: Model C's
+  favourite won 56.9% of races, and grid order's favourite (normally the pole-sitter)
+  57.5%. Under the 2026 rules it does not beat qualifying order on the finishing order.
+  Someone who only wants to know who wins gains little over the grid.
+
+**How it runs.**
+
+1. After qualifying on Saturday, fill in the weekend file: one row per starter, with the
+   grid slot after penalties (PL for the pit lane) and the best qualifying and practice
+   laps from the official timing sheets. `examples/2026-23-abu-dhabi-weekend.csv` shows the
+   format, and `f1pred weekend` prints the file of any past race.
+2. Run `f1pred predict --year 2026 --round 23 --weekend abu-dhabi.csv`. F1DB supplies every
+   earlier race; the model trains on all of them and prints each driver's chances
+   (`--csv` saves the full table).
+3. Rerun after any grid change. Abu Dhabi 2026 took 16 s for Model C and 2 s for Model A,
+   from scratch on a laptop CPU.
+
+Abu Dhabi 2026 went through this path: F1DB v2026.22.0 ended before that race, and the
+weekend file supplied the rest. The command, trained on every earlier race up to Qatar,
+made Verstappen the favourite with a 33% chance (34% in Section 6, whose models stop at
+2025), and he won. For four past races (two of them in the test suite),
+F1DB cut off before the race plus the weekend file gives exactly the replay's inputs.
+Retraining before every race did not help (Section 7), so one run per race is enough.
+
+**Pitfalls to watch for.**
+
+- **Rule changes.** The 2026 rules reset car pace, and 2026 is the models' weakest season:
+  no model beats qualifying order on the order, and Model C only ties Model A. Retraining
+  during the season did not fix it, because 20 new races are a small share of the training
+  rows. In the first races of a new era, read the chances as less certain than they look.
+- **Grid changes by the stewards.** Penalties and pit-lane starts can change until shortly
+  before the start, and the grid slot is the input Model A relies on most (21% of its SHAP
+  total). The weekend file must hold the final grid; a rerun takes seconds.
+- **New teams and circuits fall back on default values.** A team's first race has no
+  retirement record, recent form or standing, and a circuit's first visit has no
+  overtaking history; the inputs then use fixed 2006-2011 averages. In 2026 this hit Audi
+  and Cadillac in round 1 and the new Madrid circuit in round 14
+  (`results/explain_defaults_2026.csv`). The models coped: Model C's log loss was 2.36 on
+  the new teams' cars over 2026 (2.51 on the others) and 2.27 at Madrid (2.49 at the other
+  races). But they placed the new teams' cars 1.5 places too far back on average (16.7
+  predicted, 15.2 real). One trap is in the data: F1DB gave Audi, formerly Sauber, a new
+  team id, so the model treated it as new and dropped Sauber's history. A deployed version
+  needs a list of renamed teams. The command warns about any driver or team F1DB does not
+  know: right for a debut, and it catches a misspelt id.
+- **Misuse for betting.** Chances that are well calibrated over many races are not an edge
+  over bookmakers. We never compared the model with betting odds, the odds already include
+  qualifying, and a single race is mostly luck: the favourite won only 57% of the time.
+  The output should say that it is not betting advice.
+- **Retirements are over-predicted:** 3.1 expected per race against 2.5 real in 2020-2026,
+  and 3.9 against 2.25 on the fresh races, so the tables put too much probability at the
+  back.
+- **The weekend file is typed by hand.** F1DB publishes a weekend only after it ends, so
+  the file must come from the official timing sheets or a timing feed. The command checks
+  its shape (known columns, distinct grid slots) and flags unknown ids, but not lap times;
+  check each prediction's inputs against F1DB once the race is published.
+
+**Monitoring.** After each race, score the prediction against qualifying order (log loss)
+and compare predicted with real retirements. If Model C falls behind qualifying order over
+several races, retrain or revisit the noise.
+
+**Cost.** Running cost is negligible: seconds on a laptop, no GPU, free data (CC BY 4.0).
+Maintenance is the real cost: two pipelines plus the ratings. If the tree half still ties
+Model C after the 2027 season, it should replace it.
+
+## 12. Response to feedback on Checkpoint 2
+
+| Comment | What we changed | Where |
+|---|---|---|
+| Instructor: show what gradient boosting does and why we need it | A plain explanation, and evidence from Model A against Model B (same inputs), SHAP values and the top-team check, which corrected one of our own Checkpoint 2 claims | Section 4.2; Section 10; `figures/model_a_shap_importance.png`, `figures/model_a_grid_effect.png`, `figures/back_of_grid.png` |
+| Instructor: Model C was not totally clear | A diagram, one sentence per part, and the tree-pipeline question answered on four unseen races | Section 4.4, `figures/model_c_diagram.png`; Sections 6 and 7 |
+| Instructor: RPS is unfamiliar | A worked example (a near and a far miss) and how to read the numbers | Section 3.3, `figures/rps_example.png` |
+| Peer review: (to be chosen by the team) | | |
 
 ## Who did what
 
@@ -485,7 +655,13 @@ Even under new rules, 20 new races are a small share of the training rows. A ref
 
 - **Repository link in the slides:** <https://github.com/alexdancer/f1-finish-predictor>.
 - **Peer review:** the write-up and presentation must adopt at least one comment from the
-  peer review of the design review (Section 6, item 5) and say what changed.
+  peer review of the design review (Section 6, item 5) and say what changed. The
+  instructor's comments (Section 12) do not count as peer review; add the chosen peer
+  comment to Section 12.
+- **Steps 3 and 4:** `docs/instructor-feedback-additions.md` holds the new text for
+  Sections 3.3, 4.2 and 4.4 of the write-up, ready to paste.
+- **Length:** the final write-up must be 20 to 30 pages. Checkpoint 2's was 25, so Steps 1
+  to 4 need shortening to make room for Step 5.
 - **AI-use appendix:** Claude Code (Opus 5.5) helped write the package and this draft.
   Every number comes from a saved results file, and the code was checked against
   Checkpoint 2's outputs.

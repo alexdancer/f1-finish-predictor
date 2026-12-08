@@ -1,0 +1,4 @@
+prediction,RPS,RPS_x_19,logloss
+All on 6th (near miss),0.0526,1.0,9.2122
+All on 15th (far miss),0.5263,10.0,9.2122
+"25% 4th, 50% 5th, 25% 6th",0.0066,0.125,0.6948

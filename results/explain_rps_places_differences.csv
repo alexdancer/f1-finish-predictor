@@ -1,0 +1,4 @@
+comparison,races,RPS,RPS_places,RPS_relative
+Model C minus Grid order (baseline),153,-0.013 (-0.016 to -0.010),-0.25 (-0.31 to -0.20),-0.10526904961020075
+Model C minus Qualifying order,153,-0.011 (-0.013 to -0.008),-0.20 (-0.25 to -0.16),-0.08690538338582753
+Model A minus Model B,153,-0.001 (-0.002 to -0.000),-0.02 (-0.03 to -0.00),-0.00779186480439595

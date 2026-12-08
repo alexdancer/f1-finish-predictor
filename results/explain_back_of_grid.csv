@@ -1,0 +1,11 @@
+group,model,driver_rows,races,real_place,predicted_place,real_gain,predicted_gain,MAE,logloss
+top-3 team,Grid order (baseline),48,41,9.7917,18.6667,8.875,0.0,9.1667,3.531
+top-3 team,Qualifying order,48,41,9.7917,14.1042,8.875,4.5625,6.2708,3.2434
+top-3 team,Model B,48,41,9.7917,10.1875,8.875,8.4792,4.0208,2.9192
+top-3 team,Model A,48,41,9.7917,8.7292,8.875,9.9375,3.9375,2.9021
+top-3 team,Model C,48,41,9.7917,9.1458,8.875,9.5208,3.8542,2.8133
+other teams,Grid order (baseline),758,153,15.2111,18.2124,3.0013,0.0,3.7111,2.7121
+other teams,Qualifying order,758,153,15.2111,17.7348,3.0013,0.4776,3.4393,2.6795
+other teams,Model B,758,153,15.2111,17.5237,3.0013,0.6887,3.3153,2.5011
+other teams,Model A,758,153,15.2111,17.2757,3.0013,0.9367,3.2098,2.4905
+other teams,Model C,758,153,15.2111,17.3483,3.0013,0.8641,3.2084,2.4809

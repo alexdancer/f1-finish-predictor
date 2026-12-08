@@ -85,6 +85,12 @@ class LGBMRanker:
     def score(self, d):
         return self.m.predict(d[self.feats])
 
+    def contributions(self, d) -> pd.DataFrame:
+        """SHAP values of the score, from LightGBM's own TreeSHAP: one column per input plus
+        "base", the average score. Each row adds up to score(d)."""
+        c = self.m.predict(d[self.feats], pred_contrib=True)
+        return pd.DataFrame(c, columns=[*self.feats, "base"], index=d.index)
+
 
 class XGBPairwise:
     """Model C's tree scorer: 10 XGBoost rankers with a pairwise logistic loss (every pair of

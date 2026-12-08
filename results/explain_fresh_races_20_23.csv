@@ -1,0 +1,21 @@
+model,round,MAE,logloss,RPS,winner_prob,predicted_winner_correct
+Grid order (baseline),20,5.4762,3.091,0.1576,0.4886,True
+Grid order (baseline),21,4.8571,2.8641,0.1475,0.494,True
+Grid order (baseline),22,2.1818,2.4754,0.095,0.2183,False
+Grid order (baseline),23,2.6364,2.629,0.1064,0.0412,False
+Qualifying order,20,4.1905,3.0184,0.1296,0.5016,True
+Qualifying order,21,4.1905,3.0227,0.1382,0.1876,False
+Qualifying order,22,2.2727,2.4914,0.094,0.1865,False
+Qualifying order,23,2.6364,2.5623,0.1015,0.0464,False
+Model A,20,2.2857,2.436,0.083,0.4082,True
+Model A,21,4.0,2.8767,0.1285,0.3968,True
+Model A,22,1.8182,2.1651,0.0693,0.2518,False
+Model A,23,2.6364,2.3842,0.0831,0.1548,False
+Model C,20,2.1905,2.4439,0.0812,0.32,False
+Model C,21,3.9048,2.8051,0.1269,0.3981,True
+Model C,22,2.0909,2.1549,0.0684,0.3472,False
+Model C,23,2.5455,2.2768,0.0788,0.3369,True
+Model C tree half,20,1.9048,2.4555,0.0819,0.3805,True
+Model C tree half,21,3.8095,2.7823,0.1251,0.4751,True
+Model C tree half,22,2.0,2.1852,0.0687,0.2956,False
+Model C tree half,23,2.6364,2.3171,0.0801,0.2738,False

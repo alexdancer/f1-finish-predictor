@@ -70,6 +70,27 @@ def test_logloss_floor_and_rps_bounds():
     assert ll.max() <= -np.log(1e-4 / (1 + 2e-4)) + 1e-9  # floored at 1e-4, then renormalised
 
 
+def test_rps_worked_example():
+    """The write-up's example: a driver finishes 5th of 20. All probability on 6th scores
+    1/19, all on 15th 10/19, while log loss gives both the same penalty. For any prediction
+    that puts everything on one place, RPS x (cars - 1) is the number of places missed."""
+    n = 20
+    places = [np.r_[5, [k for k in range(1, n + 1) if k != 5]]]
+    rps, ll = {}, {}
+    for guess in range(1, n + 1):
+        P = np.full((n, n), 1 / n)  # only row 0, the driver, is scored here
+        P[0] = 0.0
+        P[0, guess - 1] = 1.0
+        lls, r = M.prob_rows([P], places)
+        rps[guess], ll[guess] = r[0], lls[0]
+        assert np.isclose(r[0] * (n - 1), abs(guess - 5))
+    assert np.isclose(rps[6], 1 / 19) and np.isclose(rps[15], 10 / 19)
+    assert np.isclose(ll[6], ll[15])
+    # A table that knows nothing (every place equally likely) averages 0.175 over a 20-car race.
+    _, r = M.prob_rows([np.full((n, n), 1 / n)], places)
+    assert np.isclose(r.mean(), 0.175)
+
+
 def test_paired_diff_of_identical_scores_is_zero():
     d = pd.DataFrame({"raceId": np.repeat([1, 2, 3], 4), "abs_err": np.arange(12.0), "logloss": 1.0, "RPS": 0.1})
     out = M.paired_diff(d, d)
@@ -153,7 +174,75 @@ def test_leakage_test_can_see_a_leak(db):
     assert {"pts_prev3_log", "driver_form5", "team_standing", "champ_pos", "kr_pre_c"} <= set(changed)
 
 
+# ------------------------------------------------------------------ live prediction
+def _before(db, race):
+    """The release as it stood before `race`: no rows of it or of any later race, its
+    calendar entry kept (F1DB lists the season in advance)."""
+    dates = D.F1DB(db.path).read("races").set_index("id")["date"]
+
+    class Before(D.F1DB):
+        def read(self, name):
+            df = super().read(name).copy()
+            if "raceId" in df.columns:
+                df = df[df["raceId"].map(dates) < race["date"]]
+            elif name == "races":
+                df = df[df["date"] <= race["date"]]
+            elif name.startswith("seasons-"):
+                df = df[df["year"] < race["year"]]
+            return df
+
+    return Before
+
+
+# 2024 round 10: a pit-lane start and a reserve driver in practice. 2026 round 1: two cars
+# that qualified but did not start, and two new teams.
+@pytest.mark.parametrize("year,rnd", [(2024, 10), (2026, 1)])
+def test_live_inputs_match_the_replay(db, table, year, rnd):
+    """Predicting before the race: the release cut off before the race plus the race's
+    weekend file must give the race exactly the inputs the replay gives it."""
+    from f1pred import live as Lv
+
+    race = _race(db, year, rnd)
+
+    class LiveBefore(Lv.WeekendF1DB, _before(db, race)):
+        pass
+
+    w = Lv.weekend_from_f1db(db, year, rnd)
+    ldb = LiveBefore(db.path, year, rnd, w)
+    assert ldb.unknown_ids == []
+    assert LiveBefore(db.path, year, rnd, w.assign(driverId=w.driverId.str.replace("a", "4"))).unknown_ids
+    lt = R.add_ratings(D.build_table(ldb, 2006), R.rating_features(ldb))
+    cols = LEAK_FEATURES + ["starters"]
+    a = table[table.raceId == race["id"]].set_index("driverId")[cols].sort_index()
+    b = lt[lt.raceId == race["id"]].set_index("driverId")[cols].sort_index()
+    assert a.index.equals(b.index)
+    assert np.allclose(a.to_numpy(float), b.to_numpy(float), rtol=0, atol=1e-9)
+
+
+def test_weekend_file_checks():
+    from f1pred import live as Lv
+
+    assert Lv.lap_ms("1:22.345") == 82345 and Lv.lap_ms("82.345") == 82345 and Lv.lap_ms("82345") == 82345
+    assert np.isnan(Lv.lap_ms(""))
+    w = pd.DataFrame({"driverId": ["a", "b", "c"], "constructorId": ["x", "x", "y"], "grid": ["1", "PL", ""],
+                      "quali_position": ["1", "2", "3"], "quali_time": ["1:20.000", "", "1:21.0"],
+                      "fp1_time": ["", "", "1:25.5"], "fp2_time": "", "fp3_time": ""})
+    c = Lv.clean_weekend(w)
+    assert c.starts.tolist() == [True, True, False] and c.pit_lane.tolist() == [False, True, False]
+    with pytest.raises(ValueError):
+        Lv.clean_weekend(w.assign(grid=["1", "1", ""]))
+
+
 # ------------------------------------------------------------------ models
+def test_shap_values_add_up_to_the_score(table):
+    """Model A's SHAP values (LightGBM's TreeSHAP) add up to its score for every car."""
+    tr, te = table[table.year.between(2016, 2018)], table[table.year == 2019]
+    scorer = Mo.LGBMRanker().fit(Mo.finishers_only(tr), Mo.FEATURES)
+    c = scorer.contributions(te)
+    assert list(c.columns) == [*Mo.FEATURES, "base"]
+    assert np.allclose(c.sum(axis=1), scorer.score(te), atol=1e-9)
+
+
 def _aligned(races, other, tables_a, tables_b):
     """Pairs of the same race's tables from two predictions, rows matched by driver."""
     for (rid, ra), Pa in zip(races.groupby("raceId", sort=False), tables_a):
